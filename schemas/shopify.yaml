@@ -1,0 +1,173 @@
+domain: shopify
+
+# Field definitions - what to generate and how
+fields:
+  # Common fields that all domains have
+  timestamp: "iso8601"
+  level: "weighted_choice"
+  request_id: "uuid"
+  retry_count: "static:0"
+  webhook_delivery_id: "static:null"
+  
+  # Domain-specific fields
+  shop_domain: "choice:shop_domains"
+  endpoint: "choice:endpoints"
+  method: "choice:methods"
+  user_agent: "choice:user_agents"
+  status_code: "conditional:level"
+  response_time_ms: "conditional:level"
+  rate_limit_remaining: "conditional:level"
+  rate_limit_reset: "conditional:level"
+  request_body: "domain_specific:request_body"
+  response_body: "conditional:level"
+  error_type: "conditional:level"
+  error_message: "conditional:level"
+
+# Data pools for choices
+shop_domains:
+  - "mystore.myshopify.com"
+endpoints:
+  - "/admin/api/2023-10/products.json"
+  - "/admin/api/2023-10/orders.json"
+  - "/admin/api/2023-10/customers.json"
+  - "/admin/api/2023-10/inventory_levels.json"
+  - "/admin/api/2023-10/webhooks.json"
+
+methods:
+  - "GET"
+  - "POST"
+  - "PUT"
+  - "DELETE"
+
+user_agents:
+  - "ShopifyApp/1.0 (MyApp/1.0)"
+  - "ShopifyApp/2.0 (MyApp/2.0)"
+  - "Mozilla/5.0 (compatible; MyApp/1.0)"
+
+# Log levels and their weights
+log_levels:
+  - "INFO"
+  - "WARN"
+  - "ERROR"
+  - "DEBUG"
+
+log_level_weights:
+  - 60
+  - 25
+  - 10
+  - 5
+
+# Error types and their weights
+error_types:
+  - "success"
+  - "validation_error"
+  - "authentication_error"
+  - "rate_limit_error"
+  - "server_error"
+  - "not_found_error"
+
+error_type_weights:
+  - 70
+  - 15
+  - 8
+  - 4
+  - 2
+  - 1
+
+# Status code mappings
+status_codes:
+  INFO: [200, 201, 204]
+  DEBUG: [200, 201, 204]
+  WARN: [400, 401, 403, 404, 422, 429]
+  ERROR: [400, 401, 403, 404, 422, 429, 500, 502, 503, 504]
+  success: [200, 201, 204]
+  validation_error: [400, 422]
+  authentication_error: [401, 403]
+  rate_limit_error: [429]
+  server_error: [500, 502, 503, 504]
+  not_found_error: [404]
+
+# Response time ranges (in milliseconds)
+response_time_ranges:
+  INFO: [50, 300]
+  DEBUG: [50, 300]
+  WARN: [20, 100]
+  ERROR: [20, 100]
+  success: [50, 300]
+  validation_error: [20, 100]
+  authentication_error: [10, 50]
+  rate_limit_error: [5, 20]
+  server_error: [1000, 5000]
+  not_found_error: [20, 100]
+
+# Rate limit ranges
+rate_limit_ranges:
+  INFO: [950, 1000]
+  DEBUG: [950, 1000]
+  WARN: [990, 1000]
+  ERROR: [990, 1000]
+  success: [950, 1000]
+  validation_error: [990, 1000]
+  authentication_error: [990, 1000]
+  rate_limit_error: [0, 10]
+  server_error: [990, 1000]
+  not_found_error: [990, 1000]
+
+# Request body templates by endpoint and error type
+request_body_templates:
+  "/admin/api/2023-10/products.json":
+    success: |
+      {
+        "product": {
+          "title": "{{product_name}}",
+          "body_html": "{{product_description}}",
+          "vendor": "{{vendor_name}}",
+          "product_type": "{{product_type}}",
+          "tags": "{{tags}}"
+        }
+      }
+    validation_error: |
+      {
+        "product": {
+          "title": "",
+          "body_html": "{{product_description}}",
+          "vendor": "",
+          "product_type": "{{product_type}}"
+        }
+      }
+    authentication_error: |
+      {
+        "product": {
+          "title": "{{product_name}}",
+          "body_html": "{{product_description}}"
+        }
+      }
+    rate_limit_error: |
+      {
+        "product": {
+          "title": "{{product_name}}",
+          "body_html": "{{product_description}}"
+        }
+      }
+    server_error: |
+      {
+        "product": {
+          "title": "{{product_name}}",
+          "body_html": "{{product_description}}"
+        }
+      }
+    not_found_error: |
+      {
+        "product": {
+          "title": "{{product_name}}",
+          "body_html": "{{product_description}}"
+        }
+      }
+
+# Error message templates
+error_messages:
+  validation_error: "Validation failed: {{field}} is required"
+  authentication_error: "Invalid API key or access token"
+  rate_limit_error: "Rate limit exceeded. Try again in {{reset_time}} seconds"
+  server_error: "Internal server error. Please try again later"
+  not_found_error: "Resource not found: {{resource_type}} with id {{resource_id}}" 
